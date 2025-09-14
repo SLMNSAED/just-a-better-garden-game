@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌱 Garden Game 🌱</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #87CEEB, #98FB98);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .game-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(45deg, #32CD32, #228B22);
+            color: white;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 2rem;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            background: #f0f0f0;
+            padding: 15px;
+            font-weight: bold;
+            font-size: 18px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            color: #2F4F2F;
+            font-size: 1.2em;
+        }
+
+        .seed-shop {
+            background: #FFF8DC;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .seed-shop h3 {
+            color: #8B4513;
+            margin-bottom: 15px;
+        }
+
+        .seed-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .seed-btn {
+            padding: 12px;
+            background: linear-gradient(45deg, #FF6B35, #F7931E);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            font-size: 14px;
+        }
+
+        .seed-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 107, 53, 0.4);
+        }
+
+        .seed-btn.selected {
+            background: linear-gradient(45deg, #32CD32, #228B22);
+            transform: scale(1.05);
+        }
+
+        .seed-btn.cant-afford {
+            background: #888;
+            cursor: not-allowed;
+        }
+
+        .garden-area {
+            padding: 20px;
+            background: linear-gradient(to bottom, #87CEEB, #8FBC8F);
+        }
+
+        .garden {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            grid-template-rows: repeat(4, 1fr);
+            gap: 8px;
+            background: #8B4513;
+            padding: 15px;
+            border-radius: 10px;
+            height: 320px;
+            margin: 0 auto;
+        }
+
+        .plot {
+            background: #654321;
+            border: 2px solid #8B4513;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .plot:hover {
+            transform: scale(1.05);
+            box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+        }
+
+        .plot.planted {
+            background: linear-gradient(45deg, #228B22, #32CD32);
+            animation: grow 0.5s ease-out;
+        }
+
+        .plot.ready {
+            background: linear-gradient(45deg, #FFD700, #FFA500);
+            animation: sparkle 2s infinite;
+        }
+
+        @keyframes grow {
+            0% { transform: scale(0); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes sparkle {
+            0%, 100% { box-shadow: 0 0 10px rgba(255, 215, 0, 0.5); }
+            50% { box-shadow: 0 0 20px rgba(255, 215, 0, 1); }
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            padding: 20px;
+            background: #f9f9f9;
+        }
+
+        .control-btn {
+            padding: 12px 25px;
+            background: linear-gradient(45deg, #4169E1, #0000CD);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .control-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(65, 105, 225, 0.4);
+        }
+
+        .control-btn.harvest {
+            background: linear-gradient(45deg, #32CD32, #228B22);
+        }
+
+        .control-btn.auto {
+            background: linear-gradient(45deg, #9370DB, #8A2BE2);
+        }
+
+        .message {
+            text-align: center;
+            padding: 15px;
+            background: #e8f5e8;
+            font-size: 16px;
+            font-weight: bold;
+            color: #2d5a2d;
+            border-top: 3px solid #32CD32;
+        }
+
+        .profit-info {
+            font-size: 11px;
+            color: rgba(255,255,255,0.8);
+            margin-top: 2px;
+        }
+
+        .progress-bar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 3px;
+            background: #32CD32;
+            transition: width 0.1s linear;
+        }
+
+        .plot {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .achievements {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+
+        .achievement {
+            background: linear-gradient(45deg, #fbbf24, #f59e0b);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            box-shadow: 0 5px 15px rgba(251, 191, 36, 0.4);
+            animation: slideIn 3s ease-in-out;
+        }
+
+        @keyframes slideIn {
+            0%, 90% { transform: translateX(300px); opacity: 0; }
+            10%, 80% { transform: translateX(0); opacity: 1; }
+            100% { transform: translateX(300px); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <h1>🌱 Garden Empire 🌱</h1>
+            <p>Plant, Grow, Harvest & Prosper!</p>
+        </div>
+
+        <div class="stats">
+            <div class="stat-item">
+                <div>💰 Coins</div>
+                <div class="stat-value" id="coins">75</div>
+            </div>
+            <div class="stat-item">
+                <div>🌾 Harvested</div>
+                <div class="stat-value" id="harvested">0</div>
+            </div>
+            <div class="stat-item">
+                <div>💎 Total Value</div>
+                <div class="stat-value" id="totalValue">0</div>
+            </div>
+            <div class="stat-item">
+                <div>🎯 Selected</div>
+                <div class="stat-value" id="selectedSeed">Carrot</div>
+            </div>
+        </div>
+
+        <div class="seed-shop">
+            <h3>🏪 Seed Store</h3>
+            <div class="seed-grid">
+                <button class="seed-btn selected" onclick="selectSeed('carrot')">
+                    🥕 Carrot<br>💰 12 → 18
+                    <div class="profit-info">Profit: +6 | 3s grow</div>
+                </button>
+                <button class="seed-btn" onclick="selectSeed('corn')">
+                    🌽 Corn<br>💰 8 → 14
+                    <div class="profit-info">Profit: +6 | 2s grow</div>
+                </button>
+                <button class="seed-btn" onclick="selectSeed('tomato')">
+                    🍅 Tomato<br>💰 18 → 28
+                    <div class="profit-info">Profit: +10 | 4s grow</div>
+                </button>
+                <button class="seed-btn" onclick="selectSeed('flower')">
+                    🌸 Flower<br>💰 25 → 40
+                    <div class="profit-info">Profit: +15 | 5s grow</div>
+                </button>
+                <button class="seed-btn" onclick="selectSeed('pumpkin')">
+                    🎃 Pumpkin<br>💰 35 → 60
+                    <div class="profit-info">Profit: +25 | 6s grow</div>
+                </button>
+                <button class="seed-btn" onclick="selectSeed('tree')">
+                    🌳 Tree<br>💰 50 → 85
+                    <div class="profit-info">Profit: +35 | 8s grow</div>
+                </button>
+            </div>
+        </div>
+
+        <div class="garden-area">
+            <div class="garden" id="garden"></div>
+        </div>
+
+        <div class="controls">
+            <button class="control-btn harvest" onclick="harvestAll()">🌾 Harvest All</button>
+            <button class="control-btn auto" onclick="autoPlant()">🤖 Auto Plant</button>
+            <button class="control-btn" onclick="upgradeGarden()">⭐ Upgrade (100💰)</button>
+            <button class="control-btn" onclick="resetGame()">🔄 Reset</button>
+        </div>
+
+        <div class="message" id="message">Welcome! Select seeds and click plots to plant. Watch them grow! 🌱</div>
+    </div>
+
+    <div class="achievements" id="achievements"></div>
+
+    <script>
+        let gameState = {
+            coins: 75,
+            harvested: 0,
+            totalValue: 0,
+            selectedSeed: 'carrot',
+            plots: [],
+            upgraded: false
+        };
+
+        const seedTypes = {
+            corn: { cost: 8, value: 14, time: 2000, emoji: '🌽' },
+            carrot: { cost: 12, value: 18, time: 3000, emoji: '🥕' },
+            tomato: { cost: 18, value: 28, time: 4000, emoji: '🍅' },
+            flower: { cost: 25, value: 40, time: 5000, emoji: '🌸' },
+            pumpkin: { cost: 35, value: 60, time: 6000, emoji: '🎃' },
+            tree: { cost: 50, value: 85, time: 8000, emoji: '🌳' }
+        };
+
+        function init() {
+            createGarden();
+            updateDisplay();
+            updateSeedButtons();
+        }
+
+        function createGarden() {
+            const garden = document.getElementById('garden');
+            garden.innerHTML = '';
+            gameState.plots = [];
+
+            for (let i = 0; i < 24; i++) {
+                const plot = document.createElement('div');
+                plot.className = 'plot';
+                plot.onclick = () => handlePlotClick(i);
+                garden.appendChild(plot);
+                
+                gameState.plots.push({
+                    element: plot,
+                    planted: false,
+                    ready: false,
+                    seedType: null,
+                    timer: null,
+                    progressBar: null
+                });
+            }
+        }
+
+        function selectSeed(seedType) {
+            document.querySelectorAll('.seed-btn').forEach(btn => btn.classList.remove('selected'));
+            event.target.classList.add('selected');
+            
+            gameState.selectedSeed = seedType;
+            document.getElementById('selectedSeed').textContent = seedType.charAt(0).toUpperCase() + seedType.slice(1);
+            showMessage(`Selected ${seedType}! Click empty plots to plant.`);
+            updateSeedButtons();
+        }
+
+        function handlePlotClick(index) {
+            const plot = gameState.plots[index];
+            
+            if (plot.ready) {
+                harvestPlot(index);
+            } else if (!plot.planted) {
+                plantSeed(index);
+            } else {
+                showMessage('🕒 Plant is still growing... be patient!');
+            }
+        }
+
+        function plantSeed(index) {
+            const plot = gameState.plots[index];
+            const seed = seedTypes[gameState.selectedSeed];
+            
+            if (gameState.coins < seed.cost) {
+                showMessage('❌ Not enough coins! Need ' + seed.cost + ' coins.');
+                return;
+            }
+
+            gameState.coins -= seed.cost;
+            plot.planted = true;
+            plot.seedType = gameState.selectedSeed;
+            plot.element.className = 'plot planted';
+            plot.element.textContent = '🌱';
+            
+            // Add progress bar
+            const progressBar = document.createElement('div');
+            progressBar.className = 'progress-bar';
+            progressBar.style.width = '0%';
+            plot.element.appendChild(progressBar);
+            plot.progressBar = progressBar;
+
+            updateDisplay();
+            updateSeedButtons();
+            showMessage(`🌱 ${gameState.selectedSeed} planted! Growing...`);
+
+            // Animate progress bar
+            let progress = 0;
+            const interval = seed.time / 100;
+            const progressTimer = setInterval(() => {
+                progress += 1;
+                if (plot.progressBar) {
+                    plot.progressBar.style.width = progress + '%';
+                }
+                if (progress >= 100) {
+                    clearInterval(progressTimer);
+                }
+            }, interval);
+
+            plot.timer = setTimeout(() => {
+                growPlant(index);
+            }, seed.time);
+        }
+
+        function growPlant(index) {
+            const plot = gameState.plots[index];
+            if (!plot.planted) return;
+
+            const seed = seedTypes[plot.seedType];
+            plot.ready = true;
+            plot.element.className = 'plot ready';
+            plot.element.textContent = seed.emoji;
+            
+            // Remove progress bar
+            if (plot.progressBar) {
+                plot.progressBar.remove();
+                plot.progressBar = null;
+            }
+            
+            showMessage(`✨ ${plot.seedType} is ready to harvest!`);
+            checkAchievements();
+        }
+
+        function harvestPlot(index) {
+            const plot = gameState.plots[index];
+            if (!plot.ready) return;
+
+            const seed = seedTypes[plot.seedType];
+            gameState.coins += seed.value;
+            gameState.harvested++;
+            gameState.totalValue += seed.value;
+            
+            if (plot.timer) clearTimeout(plot.timer);
+            plot.planted = false;
+            plot.ready = false;
+            plot.seedType = null;
+            plot.timer = null;
+            plot.element.className = 'plot';
+            plot.element.textContent = '';
+
+            updateDisplay();
+            updateSeedButtons();
+            showMessage(`💰 Harvested! Earned ${seed.value} coins!`);
+            checkAchievements();
+        }
+
+        function harvestAll() {
+            let harvested = 0;
+            let totalEarned = 0;
+
+            gameState.plots.forEach((plot, index) => {
+                if (plot.ready) {
+                    const seed = seedTypes[plot.seedType];
+                    totalEarned += seed.value;
+                    harvestPlot(index);
+                    harvested++;
+                }
+            });
+
+            if (harvested > 0) {
+                showMessage(`🎉 Harvested ${harvested} plants! Earned ${totalEarned} coins!`);
+            } else {
+                showMessage('❌ No plants ready to harvest!');
+            }
+        }
+
+        function autoPlant() {
+            let planted = 0;
+            const seed = seedTypes[gameState.selectedSeed];
+            
+            gameState.plots.forEach((plot, index) => {
+                if (!plot.planted && gameState.coins >= seed.cost) {
+                    plantSeed(index);
+                    planted++;
+                }
+            });
+            
+            if (planted > 0) {
+                showMessage(`🤖 Auto-planted ${planted} ${gameState.selectedSeed}s!`);
+            } else {
+                showMessage('❌ No empty plots or not enough coins!');
+            }
+        }
+
+        function upgradeGarden() {
+            if (gameState.coins < 100) {
+                showMessage('❌ Need 100 coins to upgrade garden!');
+                return;
+            }
+            
+            if (gameState.upgraded) {
+                showMessage('✅ Garden already upgraded!');
+                return;
+            }
+            
+            gameState.coins -= 100;
+            gameState.upgraded = true;
+            
+            // Boost all seed values by 50%
+            Object.keys(seedTypes).forEach(key => {
+                seedTypes[key].value = Math.floor(seedTypes[key].value * 1.5);
+            });
+            
+            updateDisplay();
+            updateSeedButtons();
+            showMessage('⭐ Garden upgraded! All plants now give 50% more coins!');
+            showAchievement('Garden Master', 'Upgraded your garden!');
+        }
+
+        function resetGame() {
+            gameState.coins = 75;
+            gameState.harvested = 0;
+            gameState.totalValue = 0;
+            gameState.upgraded = false;
+            
+            // Reset seed values
+            Object.assign(seedTypes, {
+                corn: { cost: 8, value: 14, time: 2000, emoji: '🌽' },
+                carrot: { cost: 12, value: 18, time: 3000, emoji: '🥕' },
+                tomato: { cost: 18, value: 28, time: 4000, emoji: '🍅' },
+                flower: { cost: 25, value: 40, time: 5000, emoji: '🌸' },
+                pumpkin: { cost: 35, value: 60, time: 6000, emoji: '🎃' },
+                tree: { cost: 50, value: 85, time: 8000, emoji: '🌳' }
+            });
+            
+            gameState.plots.forEach(plot => {
+                if (plot.timer) clearTimeout(plot.timer);
+            });
+            
+            createGarden();
+            updateDisplay();
+            updateSeedButtons();
+            showMessage('🔄 Garden reset! Start fresh!');
+        }
+
+        function updateDisplay() {
+            document.getElementById('coins').textContent = gameState.coins;
+            document.getElementById('harvested').textContent = gameState.harvested;
+            document.getElementById('totalValue').textContent = gameState.totalValue;
+        }
+
+        function updateSeedButtons() {
+            document.querySelectorAll('.seed-btn').forEach((btn, index) => {
+                const seedKeys = Object.keys(seedTypes);
+                const seedKey = seedKeys[index];
+                if (seedKey) {
+                    const seed = seedTypes[seedKey];
+                    if (gameState.coins >= seed.cost) {
+                        btn.classList.remove('cant-afford');
+                    } else {
+                        btn.classList.add('cant-afford');
+                    }
+                }
+            });
+        }
+
+        function showMessage(message) {
+            document.getElementById('message').textContent = message;
+        }
+
+        function checkAchievements() {
+            if (gameState.harvested === 1) {
+                showAchievement('First Harvest!', 'You harvested your first plant!');
+            }
+            if (gameState.harvested === 10) {
+                showAchievement('Green Thumb', 'Harvested 10 plants!');
+            }
+            if (gameState.totalValue >= 500) {
+                showAchievement('Money Maker', 'Earned 500 coins total!');
+            }
+        }
+
+        function showAchievement(title, desc) {
+            const achievement = document.createElement('div');
+            achievement.className = 'achievement';
+            achievement.innerHTML = `<strong>🏆 ${title}</strong><br>${desc}`;
+            document.getElementById('achievements').appendChild(achievement);
+            
+            setTimeout(() => {
+                achievement.remove();
+            }, 3000);
+        }
+
+        init();
+    </script>
+</body>
+</html>
